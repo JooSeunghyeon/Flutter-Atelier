@@ -514,15 +514,20 @@ Future<void> main() async {
   print('E. 설계 C의 close 실패가 Zone으로 전파되는지 검증');
   {
     List<Object> zoneErrors = <Object>[];
-    await runZonedGuarded(() async {
-      final FakeResource resource =
-          FakeResource(name: 'C-zone', shouldFailOnClose: true);
-      final Stream<int> stream = designC_onCancelFireAndForget(resource, 3);
-      await stream.take(1).toList();
-      await Future<void>.delayed(Duration(milliseconds: 50));
-    }, (Object error, StackTrace stack) {
-      zoneErrors.add(error);
-    });
+    await runZonedGuarded(
+      () async {
+        final FakeResource resource = FakeResource(
+          name: 'C-zone',
+          shouldFailOnClose: true,
+        );
+        final Stream<int> stream = designC_onCancelFireAndForget(resource, 3);
+        await stream.take(1).toList();
+        await Future<void>.delayed(Duration(milliseconds: 50));
+      },
+      (Object error, StackTrace stack) {
+        zoneErrors.add(error);
+      },
+    );
     check(zoneErrors.length == 1, 'C: close 실패 시 Zone에 에러 1개');
     check(zoneErrors.first is StateError, 'C: Zone 에러는 StateError');
     print('  Zone 에러 개수: ${zoneErrors.length}\n');
