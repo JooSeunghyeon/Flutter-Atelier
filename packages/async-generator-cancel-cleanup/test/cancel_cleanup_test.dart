@@ -89,6 +89,8 @@ Future<void> main() async {
     }
     log.add('after-loop');
 
+    expect(log.contains('finally-end'), 'finally-end 존재');
+    expect(log.contains('after-loop'), 'after-loop 존재');
     expect(
       log.indexOf('finally-end') < log.indexOf('after-loop'),
       'finally 완료 후 루프 뒤 코드',
@@ -116,6 +118,8 @@ Future<void> main() async {
 
     await Future<void>.delayed(Duration(milliseconds: 30));
 
+    expect(log.contains('finally-end'), 'finally-end 존재');
+    expect(log.contains('cancel-done'), 'cancel-done 존재');
     expect(
       log.indexOf('finally-end') < log.indexOf('cancel-done'),
       'cancel Future는 finally 완료 후 완료',
@@ -143,6 +147,8 @@ Future<void> main() async {
 
     await Future<void>.delayed(Duration(milliseconds: 30));
 
+    expect(log.contains('cancel-returned'), 'cancel-returned 존재');
+    expect(log.contains('finally-begin'), 'finally-begin 존재');
     expect(
       log.indexOf('cancel-returned') < log.indexOf('finally-begin'),
       'cancel()은 즉시 반환',
@@ -167,6 +173,8 @@ Future<void> main() async {
     final int first = await generator().first;
     log.add('first=$first');
 
+    expect(log.contains('finally-end'), 'finally-end 존재');
+    expect(log.contains('first=0'), 'first=0 존재');
     expect(
       log.indexOf('finally-end') < log.indexOf('first=$first'),
       'first는 정리 완료 후 반환',
@@ -435,8 +443,8 @@ Future<void> main() async {
       if (v == 1) break;
     }
 
-    expect(log.contains('inner-finally'), 'inner finally 실행');
-    expect(log.contains('outer-finally'), 'outer finally 실행');
+    expect(log.contains('inner-finally'), 'inner-finally 존재');
+    expect(log.contains('outer-finally'), 'outer-finally 존재');
     expect(
       log.indexOf('inner-finally') < log.indexOf('outer-finally'),
       'inner 먼저, outer 나중',
@@ -547,12 +555,11 @@ Future<void> main() async {
 
   await test('B: cancel 시 정리 완료 대기', () async {
     final FakeResource resource = FakeResource(name: 'B', closeDelayMs: 10);
-    final List<String> timing = [];
     late final StreamSubscription<int> sub;
     sub = designB_onCancelAsync(resource, 3).listen((int v) {
       if (v == 1) {
         sub.cancel().then((_) {
-          timing.add('cancel-done');
+          resource.log.add('cancel-future-done');
         });
       }
     });
@@ -561,15 +568,47 @@ Future<void> main() async {
 
     expect(resource.closeCount == 1, 'B: close 완료');
     expect(resource.log.contains('designB: onCancel-end'), 'B: onCancel 완료');
+    expect(resource.log.contains('B: close-end'), 'B: close-end 존재');
+    expect(
+      resource.log.contains('cancel-future-done'),
+      'cancel-future-done 존재',
+    );
+    expect(
+      resource.log.indexOf('B: close-end') <
+          resource.log.indexOf('cancel-future-done'),
+      'B: cancel Future는 정리 완료 후 완료',
+    );
   });
 
-  await test('B: 완주 시 정리 실행', () async {
+  await test('B: 완주 시에도 onCancel 호출', () async {
     final FakeResource resource = FakeResource(name: 'B');
-    await for (final int _ in designB_onCancelAsync(resource, 3)) {
+    await for (final int _ in designB_onCancelAsync(resource, 2)) {
       // 완주
     }
 
-    expect(resource.closeCount == 1, 'B: 완주 시 cleanup 실행 (close 1회)');
+    expect(resource.closeCount == 1, 'B: 완주 시에도 close 1회');
+    expect(
+      resource.log.contains('designB: onCancel-begin'),
+      'B: 완주 시에도 onCancel 호출',
+    );
+  });
+
+  await test('B: cancel 후 add 중단', () async {
+    final FakeResource resource = FakeResource(name: 'B');
+    late final StreamSubscription<int> sub;
+    sub = designB_onCancelAsync(resource, 5).listen((int v) {
+      if (v == 1) {
+        sub.cancel();
+      }
+    });
+
+    await Future<void>.delayed(Duration(milliseconds: 50));
+
+    expect(
+      resource.log.contains('designB: no-listener-after-2'),
+      'B: cancel 후 add 중단 (no-listener-after-2)',
+    );
+    expect(!resource.log.contains('designB: before-add 3'), 'B: add 3 미실행');
   });
 
   print('\n설계 C(onCancel fire-and-forget) 테스트\n');
@@ -599,6 +638,64 @@ Future<void> main() async {
     expect(resource.closeCount == 1, 'C: 나중에 close 완료');
   });
 
+  await test('C: onCancel 에러는 Zone으로', () async {
+    final FakeResource resource = FakeResource(
+      name: 'C',
+      shouldFailOnClose: true,
+    );
+    final List<String> zoneErrors = [];
+    bool cancelFutureFailed = false;
+
+    await runZonedGuarded(
+      () async {
+        late final StreamSubscription<int> sub;
+        sub = designC_onCancelFireAndForget(resource, 3).listen((int v) {
+          if (v == 1) {
+            sub
+                .cancel()
+                .then((_) {
+                  resource.log.add('cancel-future-done');
+                })
+                .catchError((Object e) {
+                  cancelFutureFailed = true;
+                });
+          }
+        });
+
+        await Future<void>.delayed(Duration(milliseconds: 50));
+      },
+      (Object error, StackTrace stack) {
+        zoneErrors.add('zone-error: $error');
+      },
+    );
+
+    expect(
+      resource.log.contains('cancel-future-done'),
+      'C: cancel Future 정상 완료',
+    );
+    expect(!cancelFutureFailed, 'C: cancel Future는 에러 없음');
+    expect(zoneErrors.isNotEmpty, 'C: Zone 에러 발생');
+    expect(zoneErrors[0].contains('Bad state'), 'C: Zone 에러는 cleanup failed');
+  });
+
+  await test('C: cancel 후 add 중단', () async {
+    final FakeResource resource = FakeResource(name: 'C');
+    late final StreamSubscription<int> sub;
+    sub = designC_onCancelFireAndForget(resource, 5).listen((int v) {
+      if (v == 1) {
+        sub.cancel();
+      }
+    });
+
+    await Future<void>.delayed(Duration(milliseconds: 50));
+
+    expect(
+      resource.log.contains('designC: no-listener-after-2'),
+      'C: cancel 후 add 중단 (no-listener-after-2)',
+    );
+    expect(!resource.log.contains('designC: before-add 3'), 'C: add 3 미실행');
+  });
+
   print('\n설계 D(루프 뒤 정리) 테스트\n');
 
   await test('D: break 시 정리 미실행 (누수)', () async {
@@ -622,6 +719,27 @@ Future<void> main() async {
 
     expect(resource.closeCount == 1, 'D: 완주 시 close 1회');
     expect(resource.log.contains('designD: loop-done'), 'D: 루프 완료');
+  });
+
+  await test('B: onCancel async는 에러 전파', () async {
+    final FakeResource resource = FakeResource(
+      name: 'B',
+      shouldFailOnClose: true,
+    );
+    bool cancelFutureFailed = false;
+
+    late final StreamSubscription<int> sub;
+    sub = designB_onCancelAsync(resource, 3).listen((int v) {
+      if (v == 1) {
+        sub.cancel().catchError((Object e) {
+          cancelFutureFailed = e is StateError;
+        });
+      }
+    });
+
+    await Future<void>.delayed(Duration(milliseconds: 50));
+
+    expect(cancelFutureFailed, 'B: cancel Future는 StateError로 완료');
   });
 
   print('\n=== 테스트 결과 ===');

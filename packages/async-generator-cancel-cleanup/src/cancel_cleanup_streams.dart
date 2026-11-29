@@ -19,10 +19,8 @@ Stream<int> designA_tryFinally(FakeResource resource, int count) async* {
 }
 
 Stream<int> designB_onCancelAsync(FakeResource resource, int count) {
-  bool cancelled = false;
   final StreamController<int> controller = StreamController<int>(
     onCancel: () async {
-      cancelled = true;
       resource.log.add('designB: onCancel-begin');
       await resource.close();
       resource.log.add('designB: onCancel-end');
@@ -34,6 +32,10 @@ Stream<int> designB_onCancelAsync(FakeResource resource, int count) {
   Future<void>.microtask(() async {
     try {
       for (int i = 0; i < count; i++) {
+        if (!controller.hasListener) {
+          resource.log.add('designB: no-listener-after-$i');
+          break;
+        }
         resource.log.add('designB: before-add $i');
         controller.add(i);
         resource.log.add('designB: after-add $i');
@@ -47,11 +49,6 @@ Stream<int> designB_onCancelAsync(FakeResource resource, int count) {
       resource.log.add('designB: before-close-controller');
       await controller.close();
       resource.log.add('designB: after-close-controller');
-      if (!cancelled) {
-        resource.log.add('designB: onDone-cleanup-begin');
-        await resource.close();
-        resource.log.add('designB: onDone-cleanup-end');
-      }
     }
   });
 
@@ -73,6 +70,10 @@ Stream<int> designC_onCancelFireAndForget(FakeResource resource, int count) {
   Future<void>.microtask(() async {
     try {
       for (int i = 0; i < count; i++) {
+        if (!controller.hasListener) {
+          resource.log.add('designC: no-listener-after-$i');
+          break;
+        }
         resource.log.add('designC: before-add $i');
         controller.add(i);
         resource.log.add('designC: after-add $i');
