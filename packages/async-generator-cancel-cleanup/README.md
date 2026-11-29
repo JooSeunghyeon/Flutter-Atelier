@@ -111,18 +111,22 @@ D. 루프 뒤 정리 설계: break 시 정리 미실행 (누수)
 ✓ D: break 시 close 미실행 (누수)
 ✓ D: 정리 코드 미실행
 
+E. 설계 C의 close 실패가 Zone으로 전파되는지 검증
+✓ C: close 실패 시 Zone에 에러 1개
+✓ C: Zone 에러는 StateError
+
 === 설계 비교 요약 ===
 
 | 설계 | break/cancel 시 정리 | 정리 완료 대기 | 정리 예외 전파 |
 |------|-------------------|--------------|--------------|
 | A(try/finally) | 실행 | 대기함 | await for/cancel Future로 |
 | B(onCancel async) | 실행 | 대기함 | cancel Future로 |
-| C(onCancel fire-forget) | 실행 | 대기 안 함 | 무시됨 |
+| C(onCancel fire-forget) | 실행 | 대기 안 함 | Zone 에러로 |
 | D(루프 뒤) | 미실행 (누수) | - | - |
 
 === 검증 결과 ===
-전체 검사: 42개
-통과: 42개
+전체 검사: 44개
+통과: 44개
 
 ALL_CHECKS_PASSED
 ```

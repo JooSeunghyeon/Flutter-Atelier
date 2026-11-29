@@ -511,12 +511,29 @@ Future<void> main() async {
     print('  로그: ${resource.log.join(', ')}\n');
   }
 
+  print('E. 설계 C의 close 실패가 Zone으로 전파되는지 검증');
+  {
+    List<Object> zoneErrors = <Object>[];
+    await runZonedGuarded(() async {
+      final FakeResource resource =
+          FakeResource(name: 'C-zone', shouldFailOnClose: true);
+      final Stream<int> stream = designC_onCancelFireAndForget(resource, 3);
+      await stream.take(1).toList();
+      await Future<void>.delayed(Duration(milliseconds: 50));
+    }, (Object error, StackTrace stack) {
+      zoneErrors.add(error);
+    });
+    check(zoneErrors.length == 1, 'C: close 실패 시 Zone에 에러 1개');
+    check(zoneErrors.first is StateError, 'C: Zone 에러는 StateError');
+    print('  Zone 에러 개수: ${zoneErrors.length}\n');
+  }
+
   print('=== 설계 비교 요약 ===\n');
   print('| 설계 | break/cancel 시 정리 | 정리 완료 대기 | 정리 예외 전파 |');
   print('|------|-------------------|--------------|--------------|');
   print('| A(try/finally) | 실행 | 대기함 | await for/cancel Future로 |');
   print('| B(onCancel async) | 실행 | 대기함 | cancel Future로 |');
-  print('| C(onCancel fire-forget) | 실행 | 대기 안 함 | 무시됨 |');
+  print('| C(onCancel fire-forget) | 실행 | 대기 안 함 | Zone 에러로 |');
   print('| D(루프 뒤) | 미실행 (누수) | - | - |');
   print('');
 
