@@ -251,15 +251,34 @@ StreamController의 onCancel이 Future를 반환하면 cancel()의 Future가 그
 
 ```dart
 Stream<int> designC_onCancelFireAndForget(FakeResource resource, int count) {
-  final StreamController<int> controller = StreamController<int>(
+  late final StreamController<int> controller;
+  controller = StreamController<int>(
+    onListen: () {
+      resource.open();
+      Future<void>.microtask(() async {
+        try {
+          for (int i = 0; i < count; i++) {
+            if (!controller.hasListener) {
+              break;
+            }
+            controller.add(i);
+            await Future<void>.delayed(Duration.zero);
+          }
+        } catch (e) {
+          controller.addError(e);
+        } finally {
+          await controller.close();
+        }
+      });
+    },
     onCancel: () {
       resource.close().then((_) {
         // 정리 완료
       });
     },
   );
-  
-  // ... (본문 생략)
+
+  return controller.stream;
 }
 ```
 

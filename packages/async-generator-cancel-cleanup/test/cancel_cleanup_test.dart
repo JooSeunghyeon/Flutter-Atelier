@@ -742,6 +742,50 @@ Future<void> main() async {
     expect(cancelFutureFailed, 'B: cancel Future는 StateError로 완료');
   });
 
+  await test('B: 늦게 listen해도 모든 값 수신', () async {
+    final FakeResource resource = FakeResource(name: 'B');
+    final Stream<int> stream = designB_onCancelAsync(resource, 3);
+
+    await Future<void>.delayed(Duration(milliseconds: 5));
+    final List<int> result = await stream.toList();
+
+    expect(result.length == 3, 'B: 늦게 listen해도 3개 수신');
+    expect(result[0] == 0 && result[1] == 1 && result[2] == 2, 'B: 값은 0,1,2');
+    expect(resource.closeCount == 1, 'B: close 1회');
+  });
+
+  await test('B: listen하지 않으면 자원 미할당', () async {
+    final FakeResource resource = FakeResource(name: 'B');
+    designB_onCancelAsync(resource, 3);
+
+    await Future<void>.delayed(Duration(milliseconds: 50));
+
+    expect(resource.openCount == 0, 'B: listen 없으면 open 0회');
+    expect(resource.closeCount == 0, 'B: listen 없으면 close 0회');
+  });
+
+  await test('C: 늦게 listen해도 모든 값 수신', () async {
+    final FakeResource resource = FakeResource(name: 'C');
+    final Stream<int> stream = designC_onCancelFireAndForget(resource, 3);
+
+    await Future<void>.delayed(Duration(milliseconds: 5));
+    final List<int> result = await stream.toList();
+
+    expect(result.length == 3, 'C: 늦게 listen해도 3개 수신');
+    expect(result[0] == 0 && result[1] == 1 && result[2] == 2, 'C: 값은 0,1,2');
+    expect(resource.closeCount == 1, 'C: close 1회');
+  });
+
+  await test('C: listen하지 않으면 자원 미할당', () async {
+    final FakeResource resource = FakeResource(name: 'C');
+    designC_onCancelFireAndForget(resource, 3);
+
+    await Future<void>.delayed(Duration(milliseconds: 50));
+
+    expect(resource.openCount == 0, 'C: listen 없으면 open 0회');
+    expect(resource.closeCount == 0, 'C: listen 없으면 close 0회');
+  });
+
   print('\n=== 테스트 결과 ===');
   print('전체: ${allTests.length}개');
   print('통과: ${allTests.length - failedTests.length}개');
