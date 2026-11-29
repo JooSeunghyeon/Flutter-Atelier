@@ -34,5 +34,9 @@
   {
     "folder": "iterable-lazy-reevaluation-snapshot-memoize",
     "summary": "Dart Iterable의 지연 평가와 순회마다 재실행되는 동작을 확인하고, 지연 Iterable 그대로·toList 스냅샷·메모이즈 구현의 콜백 호출 횟수·예외 시점·원본 변경 반영을 비교한다."
+  },
+  {
+    "folder": "async-generator-cancel-cleanup",
+    "summary": "async* 스트림 취소 시 finally 정리가 언제 실행되는지, cancel Future가 정리 완료를 기다리는지를 테스트로 고정하고, try/finally·onCancel async·onCancel fire-forget·루프 뒤 정리의 4가지 설계를 비교한다."
   }
 ]
