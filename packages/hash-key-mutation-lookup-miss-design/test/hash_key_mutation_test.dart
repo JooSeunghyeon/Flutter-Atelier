@@ -1,42 +1,70 @@
 import 'dart:io';
+
 import '../src/mutable_tag.dart';
 import '../src/immutable_tag.dart';
 import '../src/rename_helper.dart';
 import '../src/stable_id_tag.dart';
 import '../src/identity_set.dart';
+import '../src/counting_tag.dart';
 
 void main() {
-  final tests = <void Function()>[
-    testMutableSetContainsAfterMutation,
-    testMutableSetRemoveAfterMutation,
-    testMutableSetIterationAfterMutation,
-    testMutableSetDuplicateAfterMutation,
-    testMutableSetRehashRecovery,
-    testMutableMapLookupAfterMutation,
-    testMutableMapKeysIterationAfterMutation,
-    testMutableMapRevertRecovery,
-    testImmutableTagNoMutation,
-    testImmutableTagRename,
-    testImmutableTagSetStability,
-    testRenameHelperSetSuccess,
-    testRenameHelperSetNotFound,
-    testRenameHelperSetConflict,
-    testRenameHelperSetOriginalPreserved,
-    testRenameHelperMapSuccess,
-    testRenameHelperMapNotFound,
-    testRenameHelperMapConflict,
-    testStableIdAdd,
-    testStableIdRename,
-    testStableIdRemove,
-    testStableIdFindByName,
-    testStableIdNameConflict,
-    testStableIdRenameToSameName,
-    testIdentitySetMutationStability,
-    testIdentitySetNoDuplicateDetection,
-    testIdentityMapMutationStability,
-    testIdentityMapNoDuplicateDetection,
-    testEmptySetOperations,
-    testEmptyMapOperations,
+  final tests = <(String, void Function())>[
+    (
+      'testMutableSetContainsAfterMutation',
+      testMutableSetContainsAfterMutation,
+    ),
+    ('testMutableSetRemoveAfterMutation', testMutableSetRemoveAfterMutation),
+    (
+      'testMutableSetIterationAfterMutation',
+      testMutableSetIterationAfterMutation,
+    ),
+    (
+      'testMutableSetDuplicateAfterMutation',
+      testMutableSetDuplicateAfterMutation,
+    ),
+    ('testMutableSetRehashRecovery', testMutableSetRehashRecovery),
+    ('testSetCopyMethodsHashCodeCalls', testSetCopyMethodsHashCodeCalls),
+    ('testMutableMapLookupAfterMutation', testMutableMapLookupAfterMutation),
+    (
+      'testMutableMapKeysIterationAfterMutation',
+      testMutableMapKeysIterationAfterMutation,
+    ),
+    ('testMutableMapRevertRecovery', testMutableMapRevertRecovery),
+    ('testImmutableTagNoMutation', testImmutableTagNoMutation),
+    ('testImmutableTagRename', testImmutableTagRename),
+    ('testImmutableTagSetStability', testImmutableTagSetStability),
+    ('testRenameHelperSetSuccess', testRenameHelperSetSuccess),
+    ('testRenameHelperSetNotFound', testRenameHelperSetNotFound),
+    ('testRenameHelperSetConflict', testRenameHelperSetConflict),
+    (
+      'testRenameHelperSetOriginalPreserved',
+      testRenameHelperSetOriginalPreserved,
+    ),
+    ('testRenameHelperSetSameName', testRenameHelperSetSameName),
+    ('testRenameHelperSetDifferentObject', testRenameHelperSetDifferentObject),
+    ('testRenameHelperMapSuccess', testRenameHelperMapSuccess),
+    ('testRenameHelperMapNotFound', testRenameHelperMapNotFound),
+    ('testRenameHelperMapConflict', testRenameHelperMapConflict),
+    ('testRenameHelperMapSameName', testRenameHelperMapSameName),
+    ('testRenameHelperMapDifferentObject', testRenameHelperMapDifferentObject),
+    ('testStableIdAdd', testStableIdAdd),
+    ('testStableIdRename', testStableIdRename),
+    ('testStableIdRemove', testStableIdRemove),
+    ('testStableIdFindByName', testStableIdFindByName),
+    ('testStableIdNameConflict', testStableIdNameConflict),
+    ('testStableIdRenameToSameName', testStableIdRenameToSameName),
+    ('testIdentitySetMutationStability', testIdentitySetMutationStability),
+    (
+      'testIdentitySetNoDuplicateDetection',
+      testIdentitySetNoDuplicateDetection,
+    ),
+    ('testIdentityMapMutationStability', testIdentityMapMutationStability),
+    (
+      'testIdentityMapNoDuplicateDetection',
+      testIdentityMapNoDuplicateDetection,
+    ),
+    ('testEmptySetOperations', testEmptySetOperations),
+    ('testEmptyMapOperations', testEmptyMapOperations),
   ];
 
   int passed = 0;
@@ -44,12 +72,12 @@ void main() {
 
   for (final test in tests) {
     try {
-      test();
+      test.$2();
       passed++;
-      print('✓ ${_getFunctionName(test)}');
+      print('✓ ${test.$1}');
     } catch (e, stack) {
       failed++;
-      print('✗ ${_getFunctionName(test)}: $e');
+      print('✗ ${test.$1}: $e');
       print('  $stack');
     }
   }
@@ -60,10 +88,6 @@ void main() {
   if (failed > 0) {
     exit(1);
   }
-}
-
-String _getFunctionName(Function fn) {
-  return fn.toString().split("'")[1];
 }
 
 void _assert(bool condition, String message) {
@@ -80,7 +104,9 @@ void testMutableSetContainsAfterMutation() {
   _assert(!set.contains(tag), 'Should not contain same object after mutation');
   final newTag = MutableTag('changed');
   _assert(
-      !set.contains(newTag), 'Should not contain new tag with changed name');
+    !set.contains(newTag),
+    'Should not contain new tag with changed name',
+  );
 }
 
 void testMutableSetRemoveAfterMutation() {
@@ -114,7 +140,9 @@ void testMutableSetDuplicateAfterMutation() {
   final tag2 = MutableTag('changed');
   set.add(tag2);
   _assert(
-      set.length == 2, 'Should have 2 elements after adding duplicate name');
+    set.length == 2,
+    'Should have 2 elements after adding duplicate name',
+  );
   _assert(set.any((e) => identical(e, tag1)), 'Should contain first tag');
   _assert(set.any((e) => identical(e, tag2)), 'Should contain second tag');
 }
@@ -128,7 +156,9 @@ void testMutableSetRehashRecovery() {
   final tag2 = MutableTag('changed');
   newSet.add(tag2);
   _assert(
-      newSet.length == 2, 'toSet does not prevent duplicates from mutation');
+    newSet.length == 2,
+    'toSet does not prevent duplicates from mutation',
+  );
   final rebuiltSet = <MutableTag>{};
   for (final e in set) {
     rebuiltSet.add(e);
@@ -137,6 +167,41 @@ void testMutableSetRehashRecovery() {
   final tag3 = MutableTag('changed');
   rebuiltSet.add(tag3);
   _assert(rebuiltSet.length == 1, 'Duplicates merge after manual rebuild');
+}
+
+void testSetCopyMethodsHashCodeCalls() {
+  final tag = CountingTag('original');
+  final set = <CountingTag>{tag};
+  _assert(tag.hashCodeCallCount >= 1, 'Initial add should call hashCode');
+  final initialCalls = tag.hashCodeCallCount;
+  tag.name = 'changed';
+  final toSetCopy = set.toSet();
+  final toSetCopyCalls = tag.hashCodeCallCount - initialCalls;
+  _assert(toSetCopyCalls == 0, 'toSet copy should not call hashCode');
+  _assert(!toSetCopy.contains(tag), 'toSet copy should not find mutated tag');
+  var callsBefore = tag.hashCodeCallCount;
+  final setOfCopy = Set<CountingTag>.of(set);
+  final setOfCopyCalls = tag.hashCodeCallCount - callsBefore;
+  _assert(setOfCopyCalls == 0, 'Set.of copy should not call hashCode');
+  _assert(!setOfCopy.contains(tag), 'Set.of copy should not find mutated tag');
+  callsBefore = tag.hashCodeCallCount;
+  final spreadCopy = <CountingTag>{...set};
+  final spreadCopyCalls = tag.hashCodeCallCount - callsBefore;
+  _assert(spreadCopyCalls == 0, 'Spread copy should not call hashCode');
+  _assert(!spreadCopy.contains(tag), 'Spread copy should not find mutated tag');
+  callsBefore = tag.hashCodeCallCount;
+  final addAllCopy = <CountingTag>{}..addAll(set);
+  final addAllCopyCalls = tag.hashCodeCallCount - callsBefore;
+  _assert(addAllCopyCalls == 0, 'addAll copy should not call hashCode');
+  _assert(!addAllCopy.contains(tag), 'addAll copy should not find mutated tag');
+  callsBefore = tag.hashCodeCallCount;
+  final rebuiltSet = <CountingTag>{};
+  for (final e in set) {
+    rebuiltSet.add(e);
+  }
+  final forAddCalls = tag.hashCodeCallCount - callsBefore;
+  _assert(forAddCalls >= 1, 'for-add should call hashCode during add');
+  _assert(rebuiltSet.contains(tag), 'for-add copy should find mutated tag');
 }
 
 void testMutableMapLookupAfterMutation() {
@@ -154,7 +219,9 @@ void testMutableMapKeysIterationAfterMutation() {
   final map = {tag: 'value'};
   tag.name = 'changed';
   _assert(
-      map.keys.any((e) => identical(e, tag)), 'Should find key via iteration');
+    map.keys.any((e) => identical(e, tag)),
+    'Should find key via iteration',
+  );
 }
 
 void testMutableMapRevertRecovery() {
@@ -223,7 +290,9 @@ void testRenameHelperSetConflict() {
     throw AssertionError('Should throw on conflict');
   } on TagNameConflictError catch (e) {
     _assert(
-        e.conflictingName == 'name2', 'Error should contain conflicting name');
+      e.conflictingName == 'name2',
+      'Error should contain conflicting name',
+    );
   }
 }
 
@@ -268,8 +337,50 @@ void testRenameHelperMapConflict() {
     throw AssertionError('Should throw on conflict');
   } on TagNameConflictError catch (e) {
     _assert(
-        e.conflictingName == 'key2', 'Error should contain conflicting name');
+      e.conflictingName == 'key2',
+      'Error should contain conflicting name',
+    );
   }
+}
+
+void testRenameHelperSetSameName() {
+  final tag = MutableTag('sameName');
+  final set = {tag};
+  final result = renameInSet(set, tag, 'sameName');
+  _assert(result, 'Should succeed renaming to same name');
+  _assert(tag.name == 'sameName', 'Name should stay same');
+  _assert(set.contains(tag), 'Should still contain tag');
+}
+
+void testRenameHelperSetDifferentObject() {
+  final tag1 = MutableTag('name');
+  final set = {tag1};
+  final tag2 = MutableTag('name');
+  final result = renameInSet(set, tag2, 'newName');
+  _assert(!result, 'Should fail with different object');
+  _assert(tag1.name == 'name', 'Original name should not change');
+  _assert(tag2.name == 'name', 'Different object name should not change');
+  _assert(set.contains(tag1), 'Should still contain original');
+}
+
+void testRenameHelperMapSameName() {
+  final tag = MutableTag('sameName');
+  final map = {tag: 'value'};
+  final result = renameInMap(map, tag, 'sameName');
+  _assert(result, 'Should succeed renaming to same name');
+  _assert(tag.name == 'sameName', 'Name should stay same');
+  _assert(map[tag] == 'value', 'Should still lookup value');
+}
+
+void testRenameHelperMapDifferentObject() {
+  final tag1 = MutableTag('key');
+  final map = {tag1: 'value'};
+  final tag2 = MutableTag('key');
+  final result = renameInMap(map, tag2, 'newKey');
+  _assert(!result, 'Should fail with different object');
+  _assert(tag1.name == 'key', 'Original name should not change');
+  _assert(tag2.name == 'key', 'Different object name should not change');
+  _assert(map[tag1] == 'value', 'Should still contain original');
 }
 
 void testStableIdAdd() {
@@ -312,7 +423,9 @@ void testStableIdNameConflict() {
     throw AssertionError('Should throw on duplicate name');
   } on StateError catch (e) {
     _assert(
-        e.message.contains('already exists'), 'Error should mention duplicate');
+      e.message.contains('already exists'),
+      'Error should mention duplicate',
+    );
   }
 }
 

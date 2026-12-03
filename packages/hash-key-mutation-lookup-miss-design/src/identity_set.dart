@@ -1,4 +1,5 @@
 import 'dart:collection';
+
 import 'mutable_tag.dart';
 
 Set<MutableTag> createIdentitySet() {

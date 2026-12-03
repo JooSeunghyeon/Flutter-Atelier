@@ -3,10 +3,14 @@ import 'immutable_tag.dart';
 import 'rename_helper.dart';
 import 'stable_id_tag.dart';
 import 'identity_set.dart';
+import 'counting_tag.dart';
 
 void main() {
   print('=== 가변 클래스 Set 키 변경 재현 ===\n');
   demonstrateMutableSetIssue();
+
+  print('\n=== Set 복사 방식과 hashCode 호출 ===\n');
+  demonstrateSetCopyHashCodeCalls();
 
   print('\n=== 가변 클래스 Map 키 변경 재현 ===\n');
   demonstrateMutableMapIssue();
@@ -35,11 +39,13 @@ void demonstrateMutableSetIssue() {
   print('\n이름 변경 후:');
   print('  set.contains(같은 객체) = ${set.contains(tag)}');
   print(
-      '  set.contains(MutableTag("changed")) = ${set.contains(MutableTag('changed'))}');
+    '  set.contains(MutableTag("changed")) = ${set.contains(MutableTag('changed'))}',
+  );
   print('  set.remove(같은 객체) = ${set.remove(tag)}');
   print('  set.length = ${set.length}');
   print(
-      '  set.any((e) => identical(e, tag)) = ${set.any((e) => identical(e, tag))}');
+    '  set.any((e) => identical(e, tag)) = ${set.any((e) => identical(e, tag))}',
+  );
 
   set.clear();
   final tag2 = MutableTag('original');
@@ -58,6 +64,38 @@ void demonstrateMutableSetIssue() {
   print('  toSet() 후 contains = ${newSet.contains(tag4)}');
 }
 
+void demonstrateSetCopyHashCodeCalls() {
+  final tag = CountingTag('original');
+  final set = <CountingTag>{tag};
+  print('초기 추가 후 hashCode 호출 횟수: ${tag.hashCodeCallCount}');
+  tag.name = 'changed';
+  print('\n이름 변경 후 (복사 단계):');
+  var callsBefore = tag.hashCodeCallCount;
+  final toSetCopy = set.toSet();
+  print('  toSet(): 복사 중 hashCode 호출 ${tag.hashCodeCallCount - callsBefore}회');
+  callsBefore = tag.hashCodeCallCount;
+  final setOfCopy = Set<CountingTag>.of(set);
+  print('  Set.of(): 복사 중 hashCode 호출 ${tag.hashCodeCallCount - callsBefore}회');
+  callsBefore = tag.hashCodeCallCount;
+  final spreadCopy = <CountingTag>{...set};
+  print('  {...set}: 복사 중 hashCode 호출 ${tag.hashCodeCallCount - callsBefore}회');
+  callsBefore = tag.hashCodeCallCount;
+  final addAllCopy = <CountingTag>{}..addAll(set);
+  print('  addAll: 복사 중 hashCode 호출 ${tag.hashCodeCallCount - callsBefore}회');
+  callsBefore = tag.hashCodeCallCount;
+  final rebuiltSet = <CountingTag>{};
+  for (final e in set) {
+    rebuiltSet.add(e);
+  }
+  print('  for-add: 복사 중 hashCode 호출 ${tag.hashCodeCallCount - callsBefore}회');
+  print('\ncontains 조회:');
+  print('  toSet: ${toSetCopy.contains(tag)}');
+  print('  Set.of: ${setOfCopy.contains(tag)}');
+  print('  spread: ${spreadCopy.contains(tag)}');
+  print('  addAll: ${addAllCopy.contains(tag)}');
+  print('  for-add: ${rebuiltSet.contains(tag)}');
+}
+
 void demonstrateMutableMapIssue() {
   final tag = MutableTag('key');
   final map = {tag: 'value'};
@@ -70,7 +108,8 @@ void demonstrateMutableMapIssue() {
   print('  map[tag] = ${map[tag]}');
   print('  map.containsKey(tag) = ${map.containsKey(tag)}');
   print(
-      '  map.keys.any((e) => identical(e, tag)) = ${map.keys.any((e) => identical(e, tag))}');
+    '  map.keys.any((e) => identical(e, tag)) = ${map.keys.any((e) => identical(e, tag))}',
+  );
 
   tag.name = 'key';
   print('\n원래 이름으로 되돌림:');
@@ -111,7 +150,8 @@ void demonstrateRenameHelper() {
   print('  tag.name = ${tag.name}');
   print('  set.contains(tag) = ${set.contains(tag)}');
   print(
-      '  set.contains(MutableTag("new")) = ${set.contains(MutableTag('new'))}');
+    '  set.contains(MutableTag("new")) = ${set.contains(MutableTag('new'))}',
+  );
 
   final tag2 = MutableTag('another');
   set.add(tag2);
@@ -178,5 +218,6 @@ void demonstrateIdentitySet() {
   print('  set2.contains(tag1) = ${set2.contains(tag1)}');
   print('  set2.contains(tag2) = ${set2.contains(tag2)}');
   print(
-      '  set2.contains(MutableTag("same")) = ${set2.contains(MutableTag('same'))}');
+    '  set2.contains(MutableTag("same")) = ${set2.contains(MutableTag('same'))}',
+  );
 }
