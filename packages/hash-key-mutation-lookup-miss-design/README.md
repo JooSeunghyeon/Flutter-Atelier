@@ -38,8 +38,7 @@ dart run src/hash_key_mutation_demo.dart
 - `set.remove(같은 객체)` → false (제거도 실패)
 - `set.any((e) => identical(e, tag))` → true (순회로는 여전히 보임)
 - 같은 name의 새 객체를 add하면 길이가 2가 됨 (중복 허용)
-- `toSet()`으로 재생성해도 `contains`는 여전히 false (삽입 때 기록된 해시를 복사)
-- `Set.of()`, `{...set}`, `addAll()`은 hashCode를 다시 호출하지만 여전히 조회 실패 (변경된 해시로 잘못된 버킷에 재배치)
+- `toSet()`, `Set.of()`, `{...set}`, `addAll()` 모두 복사 중 hashCode 0회 호출, contains는 false (삽입 때 기록된 해시를 복사)
 - `for (e in set) newSet.add(e)` 방식으로 재구성해야 조회 회복 (각 원소를 현재 해시로 다시 삽입)
 
 ### Map 키 변경
@@ -182,11 +181,9 @@ ID로 조회 (변경 후):
 - `set.toSet()`, `Set.of(set)`, `{...set}`, `addAll(set)`: 복사 중 hashCode 0회 호출. 삽입 때 기록된 해시를 그대로 복사하므로 변경된 원소는 여전히 잘못된 버킷에 있어 조회 실패.
 - `for (e in set) newSet.add(e)`: 복사 중 hashCode 호출하며 각 원소를 현재 해시로 올바른 버킷에 재삽입. 조회 성공.
 
-contains 조회 시에는 모든 방식이 hashCode를 호출하지만, 잘못된 버킷에 있는 원소는 여전히 찾지 못한다.
-
 ### 순회로는 여전히 보인다
 
-해시 버킷이 달라져 `contains`와 `remove`는 실패하지만, `any`나 `for` 순회로는 여전히 원소를 찾을 수 있다. 이는 순회가 모든 버킷을 검사하기 때문이다.
+해시 버킷이 달라져 `contains`와 `remove`는 실패하지만, `any`나 `for` 순회로는 여전히 원소를 찾을 수 있다. 기본 Set/Map (LinkedHashSet/LinkedHashMap)은 삽입 순서를 유지하며, 순회는 이 순서를 따라가므로 hashCode나 `==`를 사용하지 않는다.
 
 ### 원래 값으로 되돌리면 다시 찾힌다
 

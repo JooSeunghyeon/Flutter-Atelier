@@ -271,6 +271,14 @@ void testRenameHelperSetSuccess() {
   _assert(set.contains(tag), 'Should contain renamed tag');
   final newTag = MutableTag('new');
   _assert(set.contains(newTag), 'Should contain by new name');
+  _assert(set.length == 1, 'Set length should remain 1');
+  _assert(
+    set.where((e) => identical(e, tag)).length == 1,
+    'Should have exactly one identical element',
+  );
+  final removed = set.remove(tag);
+  _assert(removed, 'Should remove successfully');
+  _assert(set.isEmpty, 'Set should be empty after remove');
 }
 
 void testRenameHelperSetNotFound() {
@@ -318,6 +326,14 @@ void testRenameHelperMapSuccess() {
   _assert(map[tag] == 'value', 'Should lookup by renamed key');
   final newTag = MutableTag('newKey');
   _assert(map[newTag] == 'value', 'Should lookup by new name');
+  _assert(map.length == 1, 'Map length should remain 1');
+  _assert(
+    map.keys.where((e) => identical(e, tag)).length == 1,
+    'Should have exactly one identical key',
+  );
+  final removedValue = map.remove(tag);
+  _assert(removedValue == 'value', 'Should remove and return value');
+  _assert(map.isEmpty, 'Map should be empty after remove');
 }
 
 void testRenameHelperMapNotFound() {
