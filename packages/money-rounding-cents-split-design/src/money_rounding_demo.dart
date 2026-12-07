@@ -105,13 +105,25 @@ void demonstratePercentageCalculation() {
   print('  1/3 ceil: ${percentOf(base, 1, 3, RoundingRule.ceil).cents}');
 
   final baseNeg = Money(-500);
-  print('\n-500 cents (-5.00)의 1/2:');
+  print('\n-500 cents (-5.00)의 1/2 (정확):');
   print(
     '  halfAwayFromZero: ${percentOf(baseNeg, 1, 2, RoundingRule.halfAwayFromZero).cents}',
   );
   print('  halfEven: ${percentOf(baseNeg, 1, 2, RoundingRule.halfEven).cents}');
   print('  floor: ${percentOf(baseNeg, 1, 2, RoundingRule.floor).cents}');
   print('  ceil: ${percentOf(baseNeg, 1, 2, RoundingRule.ceil).cents}');
+
+  final baseNegImprecise = Money(-7);
+  print('\n-7 cents의 1/3 (비정확, -2.33...):');
+  print(
+    '  floor: ${percentOf(baseNegImprecise, 1, 3, RoundingRule.floor).cents}',
+  );
+  print(
+    '  halfAwayFromZero: ${percentOf(baseNegImprecise, 1, 3, RoundingRule.halfAwayFromZero).cents}',
+  );
+  print(
+    '  ceil: ${percentOf(baseNegImprecise, 1, 3, RoundingRule.ceil).cents}',
+  );
 
   final baseHalf = Money(5);
   print('\n5 cents (0.05)의 1/2 (정확히 2.5 cents):');

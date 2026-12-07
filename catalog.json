@@ -45,6 +45,6 @@
   },
   {
     "folder": "money-rounding-cents-split-design",
-    "summary": "금액을 double로 들고 toInt/toStringAsFixed/round로 센트를 만들 때 값이 틀어지는 현상을 재현하고, 정수 센트 값 타입·규칙 명시 비율 계산·나머지 분배의 5가지 설계로 정확성과 합계 보존을 비교한다."
+    "summary": "금액을 double로 들고 toInt/toStringAsFixed/round로 센트를 만들 때 값이 틀어지는 현상을 재현하고, 정수 센트 값 타입·floor 나눗셈 기반 비율 계산·정수 연산 나머지 분배의 5가지 설계로 정확성과 합계 보존을 비교한다. 테스트 52개."
   }
 ]

@@ -4,39 +4,26 @@ class Money {
   const Money(this.cents);
 
   factory Money.parse(String str) {
-    if (str.isEmpty || str.trim().isEmpty) {
+    if (str.isEmpty) {
       throw FormatException('Empty string');
     }
     final trimmed = str.trim();
-    if (trimmed == '-' || trimmed == '+') {
-      throw FormatException('Sign only: $str');
+    if (trimmed.isEmpty) {
+      throw FormatException('Empty string');
     }
-    if (trimmed.toLowerCase() == 'nan' ||
-        trimmed.toLowerCase() == 'infinity' ||
-        trimmed.toLowerCase() == '-infinity') {
-      throw FormatException('NaN or Infinity: $str');
+    final pattern = RegExp(r'^[+-]?\d+(\.\d{1,2})?$');
+    if (!pattern.hasMatch(trimmed)) {
+      throw FormatException('Invalid format: $str');
     }
     final isNegative = trimmed.startsWith('-');
     final parts = trimmed.split('.');
-    if (parts.length > 2) {
-      throw FormatException('Multiple decimal points: $str');
-    }
-    final dollars = int.tryParse(parts[0]);
-    if (dollars == null) {
-      throw FormatException('Invalid integer part: $str');
-    }
+    final dollars = int.parse(parts[0]);
     if (parts.length == 1) {
       return Money(dollars * 100);
     }
     final centsStr = parts[1];
-    if (centsStr.length > 2) {
-      throw FormatException('More than 2 decimal places: $str');
-    }
     final paddedCents = centsStr.padRight(2, '0');
-    final centsValue = int.tryParse(paddedCents);
-    if (centsValue == null) {
-      throw FormatException('Invalid cents part: $str');
-    }
+    final centsValue = int.parse(paddedCents);
     final totalCents =
         dollars * 100 +
         (isNegative && dollars == 0

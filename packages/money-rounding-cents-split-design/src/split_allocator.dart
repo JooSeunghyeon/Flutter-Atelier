@@ -1,5 +1,17 @@
 import 'money.dart';
 
+int _floorDiv(int numerator, int denominator) {
+  final quotient = numerator ~/ denominator;
+  final remainder = numerator % denominator;
+  if (remainder == 0) {
+    return quotient;
+  }
+  if ((numerator < 0) != (denominator < 0)) {
+    return quotient - 1;
+  }
+  return quotient;
+}
+
 List<Money> splitEvenly(Money total, int parts) {
   if (parts <= 0) {
     throw ArgumentError('Parts must be positive');
@@ -33,27 +45,25 @@ List<Money> allocate(Money total, List<int> weights) {
   }
   final result = <Money>[];
   var allocated = 0;
-  final remainders = <(int, double)>[];
+  final remainders = <(int, int, int)>[];
   for (var i = 0; i < weights.length; i++) {
     final weight = weights[i];
-    final exact = (total.cents * weight) / totalWeight;
-    final floored = exact.floor();
-    result.add(Money(floored));
-    allocated += floored;
-    remainders.add((i, exact - floored));
+    final product = total.cents * weight;
+    final floorQuotient = _floorDiv(product, totalWeight);
+    final floorRemainder = product - floorQuotient * totalWeight;
+    result.add(Money(floorQuotient));
+    allocated += floorQuotient;
+    remainders.add((i, floorRemainder, i));
   }
-  var remaining = total.cents - allocated;
-  remainders.sort((a, b) => b.$2.compareTo(a.$2));
-  if (remaining > 0) {
-    for (var i = 0; i < remaining; i++) {
-      final index = remainders[i].$1;
-      result[index] = Money(result[index].cents + 1);
-    }
-  } else if (remaining < 0) {
-    for (var i = 0; i < -remaining; i++) {
-      final index = remainders[i].$1;
-      result[index] = Money(result[index].cents - 1);
-    }
+  final remaining = total.cents - allocated;
+  remainders.sort((a, b) {
+    final cmp = b.$2.compareTo(a.$2);
+    if (cmp != 0) return cmp;
+    return 0;
+  });
+  for (var i = 0; i < remaining; i++) {
+    final index = remainders[i].$1;
+    result[index] = Money(result[index].cents + 1);
   }
   return result;
 }

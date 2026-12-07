@@ -1,37 +1,53 @@
 enum RoundingRule { halfAwayFromZero, halfEven, floor, ceil }
 
-int applyRoundingRule(int numerator, int denominator, RoundingRule rule) {
+int _floorDiv(int numerator, int denominator) {
   final quotient = numerator ~/ denominator;
   final remainder = numerator % denominator;
   if (remainder == 0) {
     return quotient;
   }
-  final absRemainder = remainder.abs();
-  final absDenominator = denominator.abs();
-  final halfDenominator = absDenominator ~/ 2;
-  final isExactlyHalf = absRemainder * 2 == absDenominator;
+  if ((numerator < 0) != (denominator < 0)) {
+    return quotient - 1;
+  }
+  return quotient;
+}
+
+int applyRoundingRule(int numerator, int denominator, RoundingRule rule) {
+  if (denominator == 0) {
+    throw ArgumentError('Denominator cannot be zero');
+  }
+  var num = numerator;
+  var den = denominator;
+  if (den < 0) {
+    num = -num;
+    den = -den;
+  }
+  final floorQuotient = _floorDiv(num, den);
+  final floorRemainder = num - floorQuotient * den;
+  if (floorRemainder == 0) {
+    return floorQuotient;
+  }
+  final isExactlyHalf = floorRemainder * 2 == den;
   switch (rule) {
     case RoundingRule.halfAwayFromZero:
-      if (isExactlyHalf || absRemainder > halfDenominator) {
-        return numerator >= 0 ? quotient + 1 : quotient - 1;
+      if (isExactlyHalf) {
+        return floorQuotient >= 0 ? floorQuotient + 1 : floorQuotient;
       }
-      return quotient;
+      if (floorRemainder * 2 > den) {
+        return floorQuotient + 1;
+      }
+      return floorQuotient;
     case RoundingRule.halfEven:
       if (isExactlyHalf) {
-        return quotient.isEven
-            ? quotient
-            : (numerator >= 0 ? quotient + 1 : quotient - 1);
+        return floorQuotient.isEven ? floorQuotient : floorQuotient + 1;
       }
-      if (absRemainder > halfDenominator) {
-        return numerator >= 0 ? quotient + 1 : quotient - 1;
+      if (floorRemainder * 2 > den) {
+        return floorQuotient + 1;
       }
-      return quotient;
+      return floorQuotient;
     case RoundingRule.floor:
-      return quotient;
+      return floorQuotient;
     case RoundingRule.ceil:
-      if (remainder != 0) {
-        return numerator >= 0 ? quotient + 1 : quotient;
-      }
-      return quotient;
+      return floorQuotient + 1;
   }
 }

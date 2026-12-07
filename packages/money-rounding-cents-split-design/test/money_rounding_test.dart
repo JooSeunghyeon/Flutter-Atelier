@@ -16,6 +16,7 @@ void main() {
       testBadDesignB_toStringAsFixedVsRound,
     ),
     ('testBadDesignB_minusZeroString', testBadDesignB_minusZeroString),
+    ('testBadDesignB_negativeDecimal', testBadDesignB_negativeDecimal),
     ('testBadDesignB_nanException', testBadDesignB_nanException),
     ('testBadDesignB_infinityException', testBadDesignB_infinityException),
     ('testMoney_parseValid', testMoney_parseValid),
@@ -33,6 +34,7 @@ void main() {
       'testMoney_parseMoreThanTwoDecimalPlaces',
       testMoney_parseMoreThanTwoDecimalPlaces,
     ),
+    ('testMoney_parseInvalidFormats', testMoney_parseInvalidFormats),
     ('testMoney_addition', testMoney_addition),
     ('testMoney_subtraction', testMoney_subtraction),
     ('testMoney_negation', testMoney_negation),
@@ -48,6 +50,10 @@ void main() {
     ('testPercentage_exactlyHalf', testPercentage_exactlyHalf),
     ('testPercentage_zero', testPercentage_zero),
     ('testPercentage_denominatorZero', testPercentage_denominatorZero),
+    ('testPercentage_negativeImprecise', testPercentage_negativeImprecise),
+    ('testPercentage_negativeDenominator', testPercentage_negativeDenominator),
+    ('testPercentage_negativeImprecise', testPercentage_negativeImprecise),
+    ('testPercentage_negativeDenominator', testPercentage_negativeDenominator),
     ('testSplitEvenly_basic', testSplitEvenly_basic),
     ('testSplitEvenly_remainder', testSplitEvenly_remainder),
     ('testSplitEvenly_negative', testSplitEvenly_negative),
@@ -62,6 +68,8 @@ void main() {
     ('testAllocate_negativeWeight', testAllocate_negativeWeight),
     ('testAllocate_zeroTotalWeight', testAllocate_zeroTotalWeight),
     ('testAllocate_sumPreservation', testAllocate_sumPreservation),
+    ('testAllocate_tieBreaking', testAllocate_tieBreaking),
+    ('testAllocate_tieBreaking', testAllocate_tieBreaking),
   ];
 
   int passed = 0;
@@ -424,4 +432,49 @@ void _assertThrows<T extends Object>(void Function() fn) {
   } catch (e) {
     throw Exception('Expected $T but got ${e.runtimeType}');
   }
+}
+
+void testBadDesignB_negativeDecimal() {
+  _assertEqual(doubleToStringAsFixedToCents(-0.05), -5);
+  _assertEqual(doubleToStringAsFixedToCents(-0.01), -1);
+}
+
+void testMoney_parseInvalidFormats() {
+  _assertThrows<FormatException>(() => Money.parse('1.-5'));
+  _assertThrows<FormatException>(() => Money.parse('1.+5'));
+  _assertThrows<FormatException>(() => Money.parse('5.'));
+  _assertThrows<FormatException>(() => Money.parse('.5'));
+  _assertThrows<FormatException>(() => Money.parse('1.5.0'));
+  _assertThrows<FormatException>(() => Money.parse('1 .5'));
+  _assertThrows<FormatException>(() => Money.parse('--1'));
+  _assertThrows<FormatException>(() => Money.parse('+-1'));
+}
+
+void testPercentage_negativeImprecise() {
+  _assertEqual(percentOf(Money(-7), 1, 3, RoundingRule.floor).cents, -3);
+  _assertEqual(
+    percentOf(Money(-7), 1, 3, RoundingRule.halfAwayFromZero).cents,
+    -2,
+  );
+  _assertEqual(percentOf(Money(-7), 1, 3, RoundingRule.ceil).cents, -2);
+  _assertEqual(percentOf(Money(-7), 1, 3, RoundingRule.halfEven).cents, -2);
+  _assertEqual(percentOf(Money(-5), 1, 2, RoundingRule.floor).cents, -3);
+  _assertEqual(percentOf(Money(-1), 1, 2, RoundingRule.floor).cents, -1);
+}
+
+void testPercentage_negativeDenominator() {
+  _assertEqual(percentOf(Money(10), 1, -2, RoundingRule.floor).cents, -5);
+  _assertEqual(percentOf(Money(-10), 1, -2, RoundingRule.floor).cents, 5);
+}
+
+void testAllocate_tieBreaking() {
+  final parts = allocate(Money(11), [3, 3, 2, 2]);
+  _assertEqual(
+    parts[0].cents + parts[1].cents + parts[2].cents + parts[3].cents,
+    11,
+  );
+  _assertEqual(parts[0].cents, 4);
+  _assertEqual(parts[1].cents, 3);
+  _assertEqual(parts[2].cents, 2);
+  _assertEqual(parts[3].cents, 2);
 }
