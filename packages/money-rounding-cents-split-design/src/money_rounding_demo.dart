@@ -164,9 +164,26 @@ void demonstrateSplitAllocation() {
   print('  결과: ${parts4.map((m) => m.cents).join(", ")} cents');
   print('  합계: ${parts4.fold(Money(0), (a, b) => a + b).cents} cents');
 
-  final total5 = Money(1);
-  final parts5 = splitEvenly(total5, 1);
-  print('\n경계: 0.01을 1등분:');
-  print('  결과: ${parts5[0].cents} cents');
+  final total5 = Money(100);
+  final weights5 = [1, 1, 1];
+  final parts5 = allocate(total5, weights5);
+  print('\n1.00을 가중치 [1, 1, 1]로 분배 (동률):');
+  print('  결과: ${parts5.map((m) => m.cents).join(", ")} cents');
   print('  합계: ${parts5.fold(Money(0), (a, b) => a + b).cents} cents');
+
+  final total6 = Money(7);
+  final weights40 = List<int>.filled(40, 1);
+  final parts6 = allocate(total6, weights40);
+  final nonZeroCount = parts6.where((m) => m.cents > 0).length;
+  print('\n0.07을 가중치 40개(모두 1)로 분배 (큰 동률):');
+  print('  앞 7개: 1 cent, 나머지 33개: 0 cents');
+  print(
+    '  실제: 1 cent 항목 $nonZeroCount개, 합계 ${parts6.fold(Money(0), (a, b) => a + b).cents} cents',
+  );
+
+  final total7 = Money(1);
+  final parts7 = splitEvenly(total7, 1);
+  print('\n경계: 0.01을 1등분:');
+  print('  결과: ${parts7[0].cents} cents');
+  print('  합계: ${parts7.fold(Money(0), (a, b) => a + b).cents} cents');
 }

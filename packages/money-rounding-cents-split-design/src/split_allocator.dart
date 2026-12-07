@@ -45,7 +45,7 @@ List<Money> allocate(Money total, List<int> weights) {
   }
   final result = <Money>[];
   var allocated = 0;
-  final remainders = <(int, int, int)>[];
+  final remainders = <(int, int)>[];
   for (var i = 0; i < weights.length; i++) {
     final weight = weights[i];
     final product = total.cents * weight;
@@ -53,13 +53,13 @@ List<Money> allocate(Money total, List<int> weights) {
     final floorRemainder = product - floorQuotient * totalWeight;
     result.add(Money(floorQuotient));
     allocated += floorQuotient;
-    remainders.add((i, floorRemainder, i));
+    remainders.add((i, floorRemainder));
   }
   final remaining = total.cents - allocated;
   remainders.sort((a, b) {
     final cmp = b.$2.compareTo(a.$2);
     if (cmp != 0) return cmp;
-    return 0;
+    return a.$1.compareTo(b.$1);
   });
   for (var i = 0; i < remaining; i++) {
     final index = remainders[i].$1;

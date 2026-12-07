@@ -69,7 +69,7 @@ void main() {
     ('testAllocate_zeroTotalWeight', testAllocate_zeroTotalWeight),
     ('testAllocate_sumPreservation', testAllocate_sumPreservation),
     ('testAllocate_tieBreaking', testAllocate_tieBreaking),
-    ('testAllocate_tieBreaking', testAllocate_tieBreaking),
+    ('testAllocate_largeTieBreaking', testAllocate_largeTieBreaking),
   ];
 
   int passed = 0;
@@ -477,4 +477,24 @@ void testAllocate_tieBreaking() {
   _assertEqual(parts[1].cents, 3);
   _assertEqual(parts[2].cents, 2);
   _assertEqual(parts[3].cents, 2);
+}
+
+void testAllocate_largeTieBreaking() {
+  final weights40 = List<int>.filled(40, 1);
+  final parts7 = allocate(Money(7), weights40);
+  _assertEqual(parts7.fold(Money(0), (a, b) => a + b).cents, 7);
+  for (var i = 0; i < 7; i++) {
+    _assertEqual(parts7[i].cents, 1, 'parts7[$i]');
+  }
+  for (var i = 7; i < 40; i++) {
+    _assertEqual(parts7[i].cents, 0, 'parts7[$i]');
+  }
+  final parts45 = allocate(Money(45), weights40);
+  _assertEqual(parts45.fold(Money(0), (a, b) => a + b).cents, 45);
+  for (var i = 0; i < 5; i++) {
+    _assertEqual(parts45[i].cents, 2, 'parts45[$i]');
+  }
+  for (var i = 5; i < 40; i++) {
+    _assertEqual(parts45[i].cents, 1, 'parts45[$i]');
+  }
 }
