@@ -42,5 +42,9 @@
   {
     "folder": "hash-key-mutation-lookup-miss-design",
     "summary": "hashCode를 올바르게 구현한 가변 클래스를 Set/Map 키로 쓴 뒤 hashCode 필드를 변경하면 조회가 실패하는 현상을 재현하고, 불변 키·제거 후 변경 재삽입·안정 ID 키·identity 기반의 4가지 설계로 해결하는 방법을 비교한다."
+  },
+  {
+    "folder": "money-rounding-cents-split-design",
+    "summary": "금액을 double로 들고 toInt/toStringAsFixed/round로 센트를 만들 때 값이 틀어지는 현상을 재현하고, 정수 센트 값 타입·규칙 명시 비율 계산·나머지 분배의 5가지 설계로 정확성과 합계 보존을 비교한다."
   }
 ]

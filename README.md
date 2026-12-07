@@ -15,3 +15,4 @@
 - [iterable-lazy-reevaluation-snapshot-memoize](packages/iterable-lazy-reevaluation-snapshot-memoize/README.md): Dart Iterable의 지연 평가와 순회마다 재실행되는 동작을 확인하고, 지연 Iterable 그대로·toList 스냅샷·메모이즈 구현의 콜백 호출 횟수·예외 시점·원본 변경 반영을 비교한다.
 - [async-generator-cancel-cleanup](packages/async-generator-cancel-cleanup/README.md): async* 스트림 취소 시 finally 정리가 언제 실행되는지, cancel Future가 정리 완료를 기다리는지를 테스트로 고정하고, try/finally·onCancel async·onCancel fire-forget·루프 뒤 정리의 4가지 설계를 비교한다.
 - [hash-key-mutation-lookup-miss-design](packages/hash-key-mutation-lookup-miss-design/README.md): hashCode를 올바르게 구현한 가변 클래스를 Set/Map 키로 쓴 뒤 hashCode 필드를 변경하면 조회가 실패하는 현상을 재현하고, 불변 키·제거 후 변경 재삽입·안정 ID 키·identity 기반의 4가지 설계로 해결하는 방법을 비교한다.
+- [money-rounding-cents-split-design](packages/money-rounding-cents-split-design/README.md): 금액을 double로 들고 toInt/toStringAsFixed/round로 센트를 만들 때 값이 틀어지는 현상을 재현하고, 정수 센트 값 타입·규칙 명시 비율 계산·나머지 분배의 5가지 설계로 정확성과 합계 보존을 비교한다.
