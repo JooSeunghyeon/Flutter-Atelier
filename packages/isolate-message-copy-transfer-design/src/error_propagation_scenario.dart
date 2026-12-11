@@ -14,7 +14,7 @@ class ErrorPropagationResult {
 
 Future<ErrorPropagationResult> propagateStateError() async {
   try {
-    await Isolate.run(() {
+    await Isolate.run<void>(() {
       throw StateError('state error from isolate');
     });
     return ErrorPropagationResult(
@@ -33,7 +33,7 @@ Future<ErrorPropagationResult> propagateStateError() async {
 
 Future<ErrorPropagationResult> propagateArgumentError() async {
   try {
-    await Isolate.run(() {
+    await Isolate.run<void>(() {
       throw ArgumentError('argument error from isolate');
     });
     return ErrorPropagationResult(
@@ -52,7 +52,7 @@ Future<ErrorPropagationResult> propagateArgumentError() async {
 
 Future<ErrorPropagationResult> propagateString() async {
   try {
-    await Isolate.run(() {
+    await Isolate.run<void>(() {
       throw 'plain string error';
     });
     return ErrorPropagationResult(
@@ -71,7 +71,7 @@ Future<ErrorPropagationResult> propagateString() async {
 
 Future<ErrorPropagationResult> propagateException() async {
   try {
-    await Isolate.run(() {
+    await Isolate.run<void>(() {
       throw Exception('exception from isolate');
     });
     return ErrorPropagationResult(
