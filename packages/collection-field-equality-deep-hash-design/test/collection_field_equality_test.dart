@@ -68,6 +68,21 @@ void main() {
       'testWrongConstOnlyTestWouldPassNaive',
       testWrongConstOnlyTestWouldPassNaive,
     ),
+    (
+      'testDeepSetEqualityRejectsPartialOverlap',
+      testDeepSetEqualityRejectsPartialOverlap,
+    ),
+    ('testDeepSetEqualitySymmetryAndHash', testDeepSetEqualitySymmetryAndHash),
+    (
+      'testUnorderedNestedListSetSemantics',
+      testUnorderedNestedListSetSemantics,
+    ),
+    (
+      'testUnorderedNestedMultisetCollapse',
+      testUnorderedNestedMultisetCollapse,
+    ),
+    ('testDeepEqualsSymmetryAcrossPairs', testDeepEqualsSymmetryAcrossPairs),
+    ('testNestedSetListHashConsistency', testNestedSetListHashConsistency),
   ];
 
   int passed = 0;
@@ -517,4 +532,193 @@ void testWrongConstOnlyTestWouldPassNaive() {
   final bool runtimeRevealsBug =
       NaiveFilter('f', <String>['a']) != NaiveFilter('f', <String>['a']);
   _assert(runtimeRevealsBug, 'Runtime construction reveals NaiveFilter bug');
+}
+
+void testDeepSetEqualityRejectsPartialOverlap() {
+  final Set<Object?> a = <Object?>{
+    <int>[1],
+    <int>[1],
+  };
+  final Set<Object?> b = <Object?>{
+    <int>[1],
+    <int>[2],
+  };
+  _assert(!deepEquals(a, b), 'Partial deep overlap must not equal');
+  _assert(!deepEquals(b, a), 'Partial deep overlap must not equal reversed');
+  _assert(
+    deepEquals(a, b) == deepEquals(b, a),
+    'Set deepEquals must stay symmetric on unequal pair',
+  );
+}
+
+void testDeepSetEqualitySymmetryAndHash() {
+  final Set<Object?> a = <Object?>{
+    <int>[1],
+    <int>[1],
+  };
+  final Set<Object?> b = <Object?>{
+    <int>[1],
+    <int>[2],
+  };
+  _assert(deepEquals(a, b) == deepEquals(b, a), 'Symmetry on unequal sets');
+  _assert(
+    !deepEquals(a, b) || deepHash(a) == deepHash(b),
+    'Equal sets must share hash; unequal may differ',
+  );
+  _assert(
+    deepHash(a) != deepHash(b),
+    'Unequal nested sets must differ in hash',
+  );
+  final Set<Object?> sameA = <Object?>{
+    <int>[1],
+    <int>[2],
+  };
+  final Set<Object?> sameB = <Object?>{
+    <int>[2],
+    <int>[1],
+    <int>[1],
+  };
+  _assert(
+    deepEquals(sameA, sameB),
+    'Deep-deduped sets with same members equal',
+  );
+  _assert(deepEquals(sameB, sameA), 'Equal nested sets must be symmetric');
+  _assert(deepHash(sameA) == deepHash(sameB), 'Equal nested sets share hash');
+}
+
+void testUnorderedNestedListSetSemantics() {
+  final List<Object?> left = <Object?>[
+    <int>[1],
+    <int>[1],
+  ];
+  final List<Object?> right = <Object?>[
+    <int>[1],
+  ];
+  _assert(
+    unorderedDeepEquals(left, right),
+    'Nested list duplicates collapse under set semantics',
+  );
+  _assert(
+    unorderedDeepEquals(right, left),
+    'Nested list set semantics must be symmetric',
+  );
+  _assert(
+    unorderedDeepHash(left) == unorderedDeepHash(right),
+    'Collapsed nested duplicates must share unordered hash',
+  );
+}
+
+void testUnorderedNestedMultisetCollapse() {
+  final List<Object?> left = <Object?>[
+    <int>[1],
+    <int>[1],
+    <int>[2],
+  ];
+  final List<Object?> right = <Object?>[
+    <int>[1],
+    <int>[2],
+    <int>[2],
+  ];
+  _assert(
+    unorderedDeepEquals(left, right),
+    'Multiset shapes with same deep members must equal',
+  );
+  _assert(
+    unorderedDeepEquals(right, left),
+    'Multiset collapse must be symmetric',
+  );
+  _assert(
+    unorderedDeepHash(left) == unorderedDeepHash(right),
+    'Multiset collapse must share unordered hash',
+  );
+}
+
+void testDeepEqualsSymmetryAcrossPairs() {
+  final List<(Object?, Object?)> pairs = <(Object?, Object?)>[
+    (<int>[1, 2], <int>[1, 2]),
+    (<int>[1, 2], <int>[2, 1]),
+    (
+      <Object?>{
+        <int>[1],
+      },
+      <Object?>{
+        <int>[1],
+        <int>[1],
+      },
+    ),
+    (
+      <Object?>{
+        <int>[1],
+        <int>[1],
+      },
+      <Object?>{
+        <int>[1],
+        <int>[2],
+      },
+    ),
+    (
+      <String, Object?>{
+        'k': <int>[1],
+      },
+      <String, Object?>{
+        'k': <int>[1],
+      },
+    ),
+    (<Object?>[null, 'a'], <Object?>[null, 'a']),
+  ];
+  for (final (Object?, Object?) pair in pairs) {
+    final bool forward = deepEquals(pair.$1, pair.$2);
+    final bool backward = deepEquals(pair.$2, pair.$1);
+    _assert(forward == backward, 'deepEquals must be symmetric for $pair');
+    if (forward) {
+      _assert(
+        deepHash(pair.$1) == deepHash(pair.$2),
+        'equal values must share deepHash for $pair',
+      );
+    }
+  }
+}
+
+void testNestedSetListHashConsistency() {
+  final Object mixedA = <Object?>{
+    <Object?>{
+      <int>[1],
+      <int>[1],
+    },
+    'x',
+  };
+  final Object mixedB = <Object?>{
+    <Object?>{
+      <int>[1],
+    },
+    'x',
+  };
+  _assert(
+    deepEquals(mixedA, mixedB),
+    'Nested Set of Lists collapses duplicates',
+  );
+  _assert(
+    deepEquals(mixedB, mixedA),
+    'Nested Set/List equality must be symmetric',
+  );
+  _assert(
+    deepHash(mixedA) == deepHash(mixedB),
+    'Equal mixed nested structures must share hash',
+  );
+  final List<Object?> nestedLeft = <Object?>[
+    <int>[1],
+    <int>[2],
+  ];
+  final List<Object?> nestedRight = <Object?>[
+    <int>[2],
+    <int>[1],
+  ];
+  _assert(
+    unorderedDeepEquals(nestedLeft, nestedRight),
+    'Order of nested list members ignored in unordered helper',
+  );
+  _assert(
+    unorderedDeepHash(nestedLeft) == unorderedDeepHash(nestedRight),
+    'Unordered nested list members share hash',
+  );
 }

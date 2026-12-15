@@ -29,7 +29,7 @@ dart run src/collection_field_equality_benchmark.dart
 
 ### test/
 
-- `collection_field_equality_test.dart`: 재현과 설계의 성공/실패/경계 테스트 45개
+- `collection_field_equality_test.dart`: 재현과 설계의 성공/실패/경계 테스트 51개
 
 ## 재현 결과
 
@@ -53,7 +53,8 @@ dart run src/collection_field_equality_benchmark.dart
 
 - 순서 있는 버전은 `['a', 'b']`와 `['b', 'a']`를 다르게 본다.
 - 순서 없는 버전은 태그 집합으로 보고 순서를 무시한다.
-- 중복 원소는 집합 의미로 처리한다. `['a', 'a']`와 `['a']`는 같다. 태그는 보통 고유 라벨이므로 다중집합보다 집합이 자연스럽다고 보았다.
+- 중복 원소는 집합 의미로 처리한다. `['a', 'a']`와 `['a']`는 같다. 중첩 `List`도 `deepEquals` 기준으로 중복을 제거하므로 `[[1], [1]]`과 `[[1]]`이 같다. 태그는 보통 고유 라벨이므로 다중집합보다 집합이 자연스럽다고 보았다.
+- 집합 비교는 양쪽을 깊은 중복 제거한 뒤 대표 원소 개수가 같고 양방향 포함일 때만 같다. 한 방향만 보면 `{[1],[1]}`과 `{[1],[2]}`처럼 비대칭이 난다.
 
 ### FrozenFilter
 
@@ -68,7 +69,7 @@ dart run src/collection_field_equality_benchmark.dart
 | B. record + List | 실패 (identity) | List identity | 없음 | 원본 List 공유 시 영향 | 최저 |
 | C. JoinedKeyFilter | 겉보기 성공, 구분자 충돌 | join 문자열 순서 | `a,b` 충돌 | 원본 List 공유 시 영향 | 낮음 (문자열 생성) |
 | D. OrderedDeepFilter | 내용 기준 성공 | 순서 유지 | 없음 | 원본 List 공유 시 영향 | 원소 순회 |
-| D. UnorderedDeepFilter | 집합 기준 성공 | 순서 무시 | 없음 | 원본 List 공유 시 영향 | Set 정규화 + 해시 |
+| D. UnorderedDeepFilter | 집합 기준 성공 | 순서 무시 | 없음 | 원본 List 공유 시 영향 | deepEquals 중복 제거 + 해시 |
 | E. FrozenFilter | 내용 기준 성공 | 순서 유지 | 없음 | 방어 복사로 차단 | 복사 + 깊은 비교 |
 
 ## 데모 출력 예시
@@ -118,8 +119,8 @@ const Set 크기: 1
 
 - C JoinedKeyFilter: 대략 5ms, Set 크기 4 (`['a,b']`와 `['a','b']` 충돌 포함)
 - D OrderedDeepFilter: 대략 0.8ms, Set 크기 5
-- D UnorderedDeepFilter: 대략 3ms, Set 크기 3 (순서·중복 정규화)
-- E FrozenFilter: 대략 1.5ms, Set 크기 5
+- D UnorderedDeepFilter: 대략 1.7ms, Set 크기 3 (순서·중복 정규화)
+- E FrozenFilter: 대략 1.4ms, Set 크기 5
 
 수치는 실행마다 달라질 수 있으므로 대략 값만 적는다. 웹(dart2js) 결과는 다루지 않는다.
 
@@ -135,7 +136,11 @@ record의 `==`는 필드별 `==`다. 필드가 `List`면 다시 identity 비교�
 
 ### hashAllUnordered는 비교가 아니라 해시만
 
-`Object.hashAllUnordered`는 해시값을 만들 뿐 동등성 함수가 아니다. 순서 없는 동등성은 별도 비교(여기서는 `Set` 변환)가 필요하다. 해시만 맞추고 비교를 빼먹으면 `==`/`hashCode` 계약이 깨진다.
+`Object.hashAllUnordered`는 해시값을 만들 뿐 동등성 함수가 아니다. 순서 없는 동등성은 `deepEquals` 기준 중복 제거와 양방향 포함 검사가 필요하다. `toSet()`은 원소 `==`만 쓰므로 내용이 같은 다른 `List` 인스턴스를 합치지 못한다.
+
+### Map 키는 deepEquals가 아니다
+
+`deepEquals`가 Map을 비교할 때 키는 `containsKey`/`==`로 찾는다. 키가 `List`면 내용이 같아도 다른 인스턴스는 다른 키다. 값만 깊게 비교한다. `deepHash`가 키에도 `deepHash`를 쓰는 것은 해시 안정성을 위한 것이며, 조회 계약과는 별개다.
 
 ### Map/Set 리터럴도 identity
 
@@ -143,4 +148,4 @@ record의 `==`는 필드별 `==`다. 필드가 `List`면 다시 identity 비교�
 
 ## 확인한 Dart 버전
 
-- Dart SDK version: 3.13.7 (stable): 테스트 45개 모두 통과, 데모·벤치마크 실행
+- Dart SDK version: 3.13.7 (stable): 테스트 51개 모두 통과, 데모·벤치마크 실행

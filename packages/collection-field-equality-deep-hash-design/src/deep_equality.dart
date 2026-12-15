@@ -35,6 +35,9 @@ bool _deepEqualsList(List<Object?> left, List<Object?> right) {
   return true;
 }
 
+/// Map keys are resolved with [Map.containsKey] / `==`, not [deepEquals].
+/// A List key therefore matches only the same instance (or equal-by-`==` key),
+/// even when another List has the same deep content.
 bool _deepEqualsMap(Map<Object?, Object?> left, Map<Object?, Object?> right) {
   if (left.length != right.length) {
     return false;
@@ -51,13 +54,44 @@ bool _deepEqualsMap(Map<Object?, Object?> left, Map<Object?, Object?> right) {
 }
 
 bool _deepEqualsSet(Set<Object?> left, Set<Object?> right) {
-  if (left.length != right.length) {
-    return false;
+  return _deepEqualsUniqueCollections(left, right);
+}
+
+/// Set-style equality for any iterable: deep-deduplicate both sides, then
+/// require bidirectional deep membership (which also forces equal counts).
+bool _deepEqualsUniqueCollections(
+  Iterable<Object?> left,
+  Iterable<Object?> right,
+) {
+  final List<Object?> leftUnique = _deepUniqueRepresentatives(left);
+  final List<Object?> rightUnique = _deepUniqueRepresentatives(right);
+  return _deepContainsAll(leftUnique, rightUnique) &&
+      _deepContainsAll(rightUnique, leftUnique);
+}
+
+/// Keeps the first element of each deepEquals-equivalence class.
+List<Object?> _deepUniqueRepresentatives(Iterable<Object?> values) {
+  final List<Object?> unique = <Object?>[];
+  for (final Object? value in values) {
+    bool alreadySeen = false;
+    for (final Object? existing in unique) {
+      if (deepEquals(value, existing)) {
+        alreadySeen = true;
+        break;
+      }
+    }
+    if (!alreadySeen) {
+      unique.add(value);
+    }
   }
-  for (final Object? item in left) {
+  return unique;
+}
+
+bool _deepContainsAll(List<Object?> needles, List<Object?> haystack) {
+  for (final Object? needle in needles) {
     bool found = false;
-    for (final Object? candidate in right) {
-      if (deepEquals(item, candidate)) {
+    for (final Object? candidate in haystack) {
+      if (deepEquals(needle, candidate)) {
         found = true;
         break;
       }
@@ -77,6 +111,8 @@ int deepHash(Object? value) {
     return Object.hashAll(value.map(deepHash));
   }
   if (value is Map) {
+    // Keys contribute deepHash for stability when equal-by-`==` keys collide
+    // in content-aware designs, but lookup still uses Map `==` (see above).
     final List<int> entryHashes = <int>[];
     for (final MapEntry<Object?, Object?> entry in value.entries) {
       entryHashes.add(Object.hash(deepHash(entry.key), deepHash(entry.value)));
@@ -84,19 +120,24 @@ int deepHash(Object? value) {
     return Object.hashAllUnordered(entryHashes);
   }
   if (value is Set) {
-    return Object.hashAllUnordered(value.map(deepHash));
+    return _deepUniqueUnorderedHash(value);
   }
   return value.hashCode;
 }
 
-/// Set-style unordered equality: duplicates are ignored.
-bool unorderedDeepEquals(List<Object?> left, List<Object?> right) {
-  return deepEquals(left.toSet(), right.toSet());
+int _deepUniqueUnorderedHash(Iterable<Object?> values) {
+  final List<Object?> unique = _deepUniqueRepresentatives(values);
+  return Object.hashAllUnordered(unique.map(deepHash));
 }
 
-/// Set-style unordered hash: duplicates are collapsed before hashing.
+/// Set-style unordered equality: deepEquals duplicates are ignored.
+bool unorderedDeepEquals(List<Object?> left, List<Object?> right) {
+  return _deepEqualsUniqueCollections(left, right);
+}
+
+/// Set-style unordered hash after deepEquals-based duplicate collapse.
 int unorderedDeepHash(List<Object?> values) {
-  return Object.hashAllUnordered(values.toSet().map(deepHash));
+  return _deepUniqueUnorderedHash(values);
 }
 
 /// Filter with ordered deep List equality and Object.hashAll-based hashing.

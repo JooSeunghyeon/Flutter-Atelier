@@ -53,6 +53,6 @@
   },
   {
     "folder": "collection-field-equality-deep-hash-design",
-    "summary": "값 클래스의 List/Set/Map 필드를 ==와 hashCode에서 identity로 비교하면 내용이 같아도 Set/Map이 실패하고 const 테스트가 우연히 통과하는 현상을 재현하며, 문자열 키·깊은 동등성·방어 복사 설계를 비교한다. 테스트 45개."
+    "summary": "값 클래스의 List/Set/Map 필드를 ==와 hashCode에서 identity로 비교하면 내용이 같아도 Set/Map이 실패하고 const 테스트가 우연히 통과하는 현상을 재현하며, 문자열 키·깊은 동등성·방어 복사 설계를 비교한다. 테스트 51개."
   }
 ]
