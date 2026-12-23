@@ -58,5 +58,9 @@
   {
     "folder": "single-flight-request-coalescing-design",
     "summary": "같은 키 동시 비동기 로드의 cache stampede와 poisoned in-flight 에러 잔류를 재현하고, Future.sync Single-Flight·호출자별 타임아웃 격리·TTL SWR 캐시 설계를 비교한다. 테스트 44개."
+  },
+  {
+    "folder": "state-machine-transition-guard-design",
+    "summary": "주문/결제/업로드 워크플로에서 naive enum+switch 상태 머신의 무효 전이 무시·훅 예외 부분 커밋·재진입 순서 역전을 재현하고, 가드 테이블·원자 beforeCommit+FIFO 큐·sealed TransitionOutcome 설계를 비교한다. 테스트 45개."
   }
 ]
