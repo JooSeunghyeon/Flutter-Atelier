@@ -62,5 +62,9 @@
   {
     "folder": "state-machine-transition-guard-design",
     "summary": "주문/결제/업로드 워크플로에서 naive enum+switch 상태 머신의 무효 전이 무시·훅 예외 부분 커밋·재진입 순서 역전을 재현하고, 가드 테이블·원자 beforeCommit+FIFO 큐·sealed TransitionOutcome 설계를 비교한다. 테스트 45개."
+  },
+  {
+    "folder": "extension-type-id-validation-bypass-design",
+    "summary": "extension type ID/Email의 런타임 소거로 as·is·컬렉션·jsonDecode가 검증과 타입 구분을 우회하는 현상을 재현하고, 검증 factory extension type과 final class 래퍼 설계를 비교한다. 테스트 28개."
   }
 ]

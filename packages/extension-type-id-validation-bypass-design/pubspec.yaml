@@ -1,0 +1,12 @@
+name: extension_type_id_validation_bypass_design
+description: >
+  Compare naive/validated extension-type IDs vs class-wrapper IDs, focusing on
+  runtime validation bypass and type erasure.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0
