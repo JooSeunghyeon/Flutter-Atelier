@@ -1,0 +1,12 @@
+name: business_day_calendar_counting_design
+description: >
+  Compare naive / daily-scan / weekly-formula / indexed business-day calendar
+  designs for counting and adding business days with weekends and holidays.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,0 +1,8 @@
+analyzer:
+  errors:
+    public_member_api_docs: ignore
+linter:
+  rules:
+    - always_declare_return_types
+    - prefer_const_constructors
+    - prefer_final_locals
