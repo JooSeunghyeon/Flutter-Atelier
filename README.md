@@ -21,3 +21,4 @@
 - [single-flight-request-coalescing-design](packages/single-flight-request-coalescing-design/README.md): 같은 키 동시 비동기 로드의 cache stampede와 poisoned in-flight 에러 잔류를 재현하고, Future.sync Single-Flight·호출자별 타임아웃 격리·TTL SWR 캐시 설계를 비교한다. 테스트 44개.
 - [state-machine-transition-guard-design](packages/state-machine-transition-guard-design/README.md): 주문/결제/업로드 워크플로에서 naive enum+switch 상태 머신의 무효 전이 무시·훅 예외 부분 커밋·재진입 순서 역전을 재현하고, 가드 테이블·원자 beforeCommit+FIFO 큐·sealed TransitionOutcome 설계를 비교한다. 테스트 45개.
 - [extension-type-id-validation-bypass-design](packages/extension-type-id-validation-bypass-design/README.md): extension type ID/Email의 런타임 소거로 as·is·컬렉션·jsonDecode가 검증과 타입 구분을 우회하는 현상을 재현하고, 검증 factory extension type과 final class 래퍼 설계를 비교한다. 테스트 28개.
+- [business-day-calendar-counting-design](packages/business-day-calendar-counting-design/README.md): 주말·호출자 공급 공휴일을 제외한 영업일 일수와 N영업일 뒤 날짜를 구하는 문제를 재현하고, NaiveCount·DailyScan·WeeklyFormula·IndexedCalendar 설계를 실행과 테스트로 비교한다. 테스트 30개.
